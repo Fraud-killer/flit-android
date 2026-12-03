@@ -19,9 +19,9 @@ jobs:
       # Refuses a wrapper jar that is not one Gradle published.
       - uses: gradle/actions/setup-gradle@v4
       - name: Tests
-        run: ./gradlew :flit:testDebugUnitTest --no-daemon
+        run: ./gradlew testDebugUnitTest --no-daemon
       - name: Builds the library
-        run: ./gradlew :flit:assembleRelease --no-daemon
+        run: ./gradlew assembleRelease --no-daemon
       # What an app's build will download: the library, its sources and its POM.
       - name: Publishes to a local Maven repository
-        run: ./gradlew :flit:publishReleasePublicationToMavenLocal --no-daemon
+        run: ./gradlew publishReleasePublicationToMavenLocal --no-daemon

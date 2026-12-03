@@ -2,4 +2,4 @@
 jdk:
   - openjdk17
 install:
-  - ./gradlew :flit:publishReleasePublicationToMavenLocal --no-daemon
+  - ./gradlew publishReleasePublicationToMavenLocal --no-daemon

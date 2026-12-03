@@ -11,13 +11,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
-private class MemoryStore : KeyStore {
+internal class MemoryStore : KeyStore {
     val values = mutableMapOf<String, String>()
     override fun read(name: String) = values[name]
     override fun write(name: String, value: String): Boolean { values[name] = value; return true }
 }
 
-private class FakeTransport : Transport {
+internal class FakeTransport : Transport {
     var status = 200
     var reply = """{"data":{"visit_token":"vt_1","device_key":"flit_dk_1","expires_in":1800},"errors":[]}"""
     var failure: FlitException? = null
@@ -32,7 +32,7 @@ private class FakeTransport : Transport {
     }
 }
 
-private data class FakeDevice(
+internal data class FakeDevice(
     override val osVersion: String = "14",
     override val model: String = "Pixel 8",
     override val manufacturer: String = "Google",

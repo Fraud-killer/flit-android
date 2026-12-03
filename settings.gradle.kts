@@ -16,3 +16,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "flit-android"
 include(":flit")
+include(":flit-play-integrity")
+include(":flit-passkeys")

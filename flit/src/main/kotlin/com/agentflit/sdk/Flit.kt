@@ -16,11 +16,17 @@ import org.json.JSONObject
  * The collection key identifies your application and is safe to ship in an
  * app; it authorises nothing.
  *
+ * To have Google vouch that the request came from your unmodified app on a
+ * genuine device, name your app in FLIT's settings and pass a token provider
+ * (the `flit-play-integrity` library has one):
+ *
+ *     Flit.collect(context, "flit_pk_...", integrity = playIntegrity)
+ *
  * A failed collection must never stop a customer. Catch [FlitException] and
  * carry on without a token: FLIT still decides, with less to go on.
  */
 object Flit {
-    const val VERSION = "0.1.0"
+    const val VERSION = "0.2.0"
     const val DEFAULT_ENDPOINT = "https://api.agentflit.com/api/v1/collect"
 
     /**
@@ -29,6 +35,10 @@ object Flit {
      * This makes a network request and blocks until it answers or
      * [timeoutMillis] passes. Call it from a background thread or a
      * coroutine on `Dispatchers.IO`, never from the main thread.
+     *
+     * With [integrity], the collection carries a Play Integrity token for
+     * FLIT to check with Google. That costs one more request to FLIT and
+     * whatever the provider takes to answer.
      */
     @JvmStatic
     @JvmOverloads
@@ -38,12 +48,14 @@ object Flit {
         key: String,
         endpoint: String = DEFAULT_ENDPOINT,
         timeoutMillis: Int = 5000,
+        integrity: IntegrityTokenProvider? = null,
     ): Visit {
         val app = context.applicationContext
         return Collector(
             transport = HttpTransport(timeoutMillis),
             store = PreferencesStore(app),
             device = AndroidDevice(app),
+            integrity = integrity,
         ).collect(key, endpoint)
     }
 }
@@ -55,6 +67,13 @@ data class Visit(
     /** FLIT's name for this device. The SDK keeps it; you do not need to. */
     val deviceKey: String,
     val expiresIn: Int,
+    /**
+     * What FLIT made of the proof, when you passed a token provider and your
+     * application checks it: "verified", "failed", "absent" or "unchecked".
+     * For your logs while setting up. Decide nothing on it in the app: the
+     * decision is your server's, from FLIT.
+     */
+    val attestation: String? = null,
 )
 
 sealed class FlitException(message: String) : Exception(message) {
@@ -75,16 +94,27 @@ internal class Collector(
     private val transport: Transport,
     private val store: KeyStore,
     private val device: Device,
+    /** Null when the app did not ask for attestation. */
+    private val integrity: IntegrityTokenProvider? = null,
 ) {
     fun collect(key: String, endpoint: String): Visit {
         if (key.isBlank()) throw FlitException.MissingKey()
 
+        val signals = Signals.collect(device, store)
         val body = JSONObject()
             .put("key", key)
             .put("sdk", JSONObject().put("platform", "android").put("version", Flit.VERSION))
-            .put("signals", Signals.collect(device, store))
+            .put("signals", signals)
         device.app?.let { body.put("app", JSONObject(it as Map<*, *>)) }
         store.read(DEVICE_KEY)?.let { body.put("device_key", it) }
+
+        // Proof from Google, when the app asked for it and FLIT checks it.
+        // Nothing here can fail the collection.
+        if (integrity != null) {
+            Attestation.challenge(key, endpoint, transport)?.let { challenge ->
+                body.put("attestation", Attestation.proof(challenge, signals.optString("install_id"), device.app?.get("id"), integrity))
+            }
+        }
 
         val (status, text) = transport.post(body.toString(), endpoint)
 
@@ -100,7 +130,8 @@ internal class Collector(
 
         store.write(DEVICE_KEY, deviceKey)
 
-        return Visit(token, deviceKey, answer?.optInt("expires_in") ?: 0)
+        val outcome = answer?.optJSONObject("attestation")?.optString("status").orEmpty()
+        return Visit(token, deviceKey, answer?.optInt("expires_in") ?: 0, outcome.ifEmpty { null })
     }
 
     companion object {
