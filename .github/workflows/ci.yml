@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      # Refuses a wrapper jar that is not one Gradle published.
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Tests
+        run: ./gradlew :flit:testDebugUnitTest --no-daemon
+      - name: Builds the library
+        run: ./gradlew :flit:assembleRelease --no-daemon
+      # What an app's build will download: the library, its sources and its POM.
+      - name: Publishes to a local Maven repository
+        run: ./gradlew :flit:publishReleasePublicationToMavenLocal --no-daemon

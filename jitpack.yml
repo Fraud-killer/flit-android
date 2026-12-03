@@ -1,0 +1,5 @@
+# How JitPack builds this library when an app asks for a version of it.
+jdk:
+  - openjdk17
+install:
+  - ./gradlew :flit:publishReleasePublicationToMavenLocal --no-daemon
