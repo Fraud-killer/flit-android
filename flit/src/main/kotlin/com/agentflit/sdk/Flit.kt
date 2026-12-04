@@ -26,7 +26,7 @@ import org.json.JSONObject
  * carry on without a token: FLIT still decides, with less to go on.
  */
 object Flit {
-    const val VERSION = "0.2.0"
+    const val VERSION = "0.3.0"
     const val DEFAULT_ENDPOINT = "https://api.agentflit.com/api/v1/collect"
 
     /**

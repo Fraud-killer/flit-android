@@ -22,7 +22,7 @@ and the library to your app:
 
 ```kotlin
 dependencies {
-    implementation("com.github.Fraud-killer.flit-android:flit:0.2.0")
+    implementation("com.github.Fraud-killer.flit-android:flit:0.3.0")
 }
 ```
 
@@ -54,7 +54,7 @@ For applications with FLIT passkey step-ups set up. The `flit-passkeys` module
 runs the device's half on Google's Credential Manager (Android 9+):
 
 ```kotlin
-implementation("com.github.Fraud-killer.flit-android:flit-passkeys:0.2.0")
+implementation("com.github.Fraud-killer.flit-android:flit-passkeys:0.3.0")
 ```
 
 ```kotlin
@@ -70,6 +70,37 @@ Add the app to your policy's passkey `origins` as
 `delegate_permission/common.get_login_creds` relation for the app.
 `FlitPasskeyException.reason` says why a prompt gave no answer: `CANCELLED`,
 `NO_PASSKEY`, `INVALID_OPTIONS` or `FAILED`.
+
+## Liveness (optional module, beta)
+
+For applications using FLIT's built-in liveness check. The capture runs in
+the `flit` library; the `flit-liveness` module adds the front camera, on
+CameraX (Android 5+). It declares the `CAMERA` permission; ask for it at run
+time before the capture.
+
+```kotlin
+implementation("com.github.Fraud-killer.flit-android:flit-liveness:0.3.0")
+```
+
+```kotlin
+// On the main thread, with the camera permission granted
+val camera = CameraFrameSource(context, lifecycleOwner, previewView)
+
+// Then off the main thread. `session` is the decision's challenge `session`, from your server.
+FlitLiveness.run(context, session, camera, integrity = playIntegrity) { prompt, _ ->
+    runOnUiThread { show(prompt) }   // center, left, right, up, closer ("left" is the person's own left), then done
+}
+camera.close()
+// Your server hears the verdict by webhook, or when it verifies the challenge.
+```
+
+With `integrity` (the `flit-play-integrity` provider) and your package named
+in FLIT's attestation settings, every step's frames carry a Play Integrity
+token over them, and the result is `assurance: attested` when Google
+recognises the app and vouches for the device. Otherwise it is `web`, the
+same as from a browser. Any `FrameSource` that returns upright, unmirrored
+JPEGs can stand in for the camera. `LivenessException.Refused.reason` carries
+FLIT's reason, such as `reference_required`.
 
 ## What it sends
 
@@ -99,8 +130,8 @@ Google's Play Integrity proves a request came from a build of your app that Play
 
 ```kotlin
 dependencies {
-    implementation("com.github.Fraud-killer.flit-android:flit:0.2.0")
-    implementation("com.github.Fraud-killer.flit-android:flit-play-integrity:0.2.0")
+    implementation("com.github.Fraud-killer.flit-android:flit:0.3.0")
+    implementation("com.github.Fraud-killer.flit-android:flit-play-integrity:0.3.0")
 }
 ```
 

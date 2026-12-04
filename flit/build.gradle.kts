@@ -5,7 +5,7 @@ plugins {
 }
 
 // One number, here. A release is this value and a git tag of the same name.
-version = "0.2.0"
+version = "0.3.0"
 group = "com.agentflit"
 
 android {
